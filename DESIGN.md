@@ -18246,8 +18246,9 @@ replace bodies inside their own packages and never edit `serve.go` (only `cmd/cl
     never the matched text. **gitleaks** runs over the tree with the repository's `.gitleaks.toml`, which allows the
     fixtures and placeholders the tests carry by exact path and nothing else. Both run in T0 and in CI.
     **(e) The licence.** `LICENSE` is **BUSL-1.1** (the Business Source License with the HashiCorp parameters, the party
-    swapped) — source-available: every self-host, fork and modification is permitted; offering the software as a
-    competing hosted service is not; each release converts to **Apache-2.0** four years after it is published. There is no contributor licence agreement; a contribution
+    swapped) — source-available: every
+    self-host, fork and modification is permitted; offering the software as a competing hosted service is not;
+    each release converts to **Apache-2.0** four years after it is published. There is no contributor licence agreement; a contribution
     carries a Developer Certificate of Origin sign-off (`Signed-off-by`), described in `CONTRIBUTING.md` and
     checked in CI. The product name and the mark are not covered by the licence (`docs/brand/README.md`).
     **(f) The seam a stranger hits first.** `compose.pass.yaml` pulls the Pass sidecar image from a public registry
