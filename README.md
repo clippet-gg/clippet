@@ -1,11 +1,23 @@
 <p align="center">
   <img src="docs/brand/og/clippet-card-1200x630.png" width="480" alt="The clippet logo on a dark tile, with a green line under the double p">
 </p>
+<p align="center">
+  <a href="https://github.com/clippet-gg/clippet/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/clippet-gg/clippet?label=release"></a>
+  <a href="LICENSE"><img alt="License: BUSL-1.1" src="https://img.shields.io/badge/license-BUSL--1.1-blue"></a>
+  <a href="https://github.com/clippet-gg/clippet/pkgs/container/clippet"><img alt="Image on GHCR" src="https://img.shields.io/badge/image-ghcr.io%2Fclippet--gg%2Fclippet-blue?logo=docker&logoColor=white"></a>
+  <a href="https://github.com/clippet-gg/clippet/actions/workflows/t0.yml"><img alt="t0" src="https://github.com/clippet-gg/clippet/actions/workflows/t0.yml/badge.svg?branch=main"></a>
+  <a href="https://discord.gg/TnzJMzzCJ5"><img alt="Discord" src="https://img.shields.io/discord/1574502139529797663?label=discord&logo=discord&logoColor=white&color=5865F2"></a>
+</p>
 
 # Clippet
 
 **Upload a clip. Get a link.** Clippet is a self-hosted clip server. Upload a video or audio file, get a
 short link, and the link plays as an embedded card in Discord and X.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme/watch-dark.webp">
+  <img src="docs/brand/readme/watch-light.webp" width="1100" alt="A Clippet watch page: a paused game clip in the player, the quality menu, Copy link, Copy embed and Download, then the clip's title and its upload date, lifetime and size">
+</picture>
 
 ## Quick start
 
@@ -201,9 +213,17 @@ Development happens in containers, so no local Go or Node is needed. See
 
 Bugs and feature requests: Issues. Questions about running an instance: Discussions.
 
+## Community
+
+- Questions and ideas: [GitHub Discussions](https://github.com/clippet-gg/clippet/discussions)
+- Chat: [Discord](https://discord.gg/TnzJMzzCJ5)
+- Bugs: [issues](https://github.com/clippet-gg/clippet/issues/new/choose); vulnerabilities: [`SECURITY.md`](SECURITY.md)
+
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
+
 ## License
 
-Functional Source License 1.1 with Apache 2.0 as the future license ([`LICENSE`](LICENSE)). You can
+Business Source License 1.1 ([`LICENSE`](LICENSE)), a [Fair Source](https://fair.io/) license. You can
 use, modify and self-host it freely; the one restriction is offering it as a competing hosted service.
-Each release becomes Apache 2.0 two years after it ships. The Clippet name and logos are trademarks and
+Each release becomes Apache 2.0 four years after it ships. Every version is under it, including 1.0.0. The Clippet name and logos are trademarks and
 are not covered by the license ([`docs/brand/`](docs/brand/README.md)).

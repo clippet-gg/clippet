@@ -8,7 +8,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the design rec
 
 ## 2026.11.07
 
-The first release from the public repository github.com/clippet-gg/clippet, under the Functional Source License (FSL-1.1-ALv2): a rewritten README, golangci-lint and govulncheck in CI, a digest-pinned cross-compiled Dockerfile, a personal-data tripwire in check.sh, and the desktop app at 1.0.0.
+The first release from the public repository github.com/clippet-gg/clippet, under the Functional Source License (FSL-1.1-ALv2; re-licensed as BUSL-1.1 on 2026-12-08, every version, before anyone had cloned): a rewritten README, golangci-lint and govulncheck in CI, a digest-pinned cross-compiled Dockerfile, a personal-data tripwire in check.sh, and the desktop app at 1.0.0.
 
 ## 2026.11.03
 
