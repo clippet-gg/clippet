@@ -3,6 +3,9 @@ contact_links:
   - name: Question or idea
     url: https://github.com/clippet-gg/clippet/discussions
     about: Ask how to run an instance, or propose a feature, in Discussions.
+  - name: Chat
+    url: https://discord.gg/TnzJMzzCJ5
+    about: The Discord server, for quick questions and showing clips.
   - name: Security report
     url: https://github.com/clippet-gg/clippet/security/advisories/new
     about: Report a vulnerability privately; never in a public issue.
