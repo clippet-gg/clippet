@@ -44,7 +44,7 @@
 # result. As siblings off one parent, check.sh can run both at once and the
 # shorter hides inside the longer. Everything they SHARE (the source copy,
 # gofmt, `go mod verify`) is in `testsrc` and is therefore done once.
-FROM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS base
+FROM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS base
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -52,7 +52,7 @@ RUN go mod download
 # The binary's own lineage. It repeats `base`'s first two layers rather than
 # starting FROM it, because `base` is the TARGET platform's (the test stages
 # run what they compile) and this stage is the BUILDER's.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
