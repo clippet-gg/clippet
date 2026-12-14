@@ -6,6 +6,10 @@ desktop app has a version of its own and is not listed here unless a tag's point
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the design record behind every item is
 `DESIGN.md` §20.
 
+## 2026.12.14
+
+Go 1.27.5 and golang.org/x/net 0.64.0, which fix December's net/http advisories (GO-2026-7049, GO-2026-7051, GO-2026-7052); the setup wizard's command is `docker compose up -d`, since the image is pulled.
+
 ## 2026.11.07
 
 The first release from the public repository github.com/clippet-gg/clippet, under the Business Source License (BUSL-1.1): a rewritten README, golangci-lint and govulncheck in CI, a digest-pinned cross-compiled Dockerfile, a personal-data tripwire in check.sh, and the desktop app at 1.0.0.
