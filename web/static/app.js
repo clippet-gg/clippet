@@ -598,10 +598,13 @@
         setText(sizeEl, "");
         loud();
         anyway = false;
-        if (dupes.length) showDupes();
+        const hadDupes = dupes.length > 0; // showDupes empties the list
+        if (hadDupes) showDupes();
         else setText(status, total > 1 ? `Uploaded ${total} clips — encoding on the server` : "Uploaded — encoding on the server");
         total = 0;
-        follow(status ? status.textContent : "");
+        // A batch that ended on the duplicate notice keeps it: only the
+        // "encoding on the server" line is followed to its end.
+        follow(hadDupes || !status ? "" : status.textContent);
         return;
       }
       const fail = (msg) => {
