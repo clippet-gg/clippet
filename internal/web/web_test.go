@@ -478,6 +478,8 @@ func TestSharePageOwnerSeesViewsAndControls(t *testing.T) {
 	}
 	mustContain(t, body, `<span data-views="1">1</span>`, `data-owner-controls`, `data-copy-link`, `data-edit`, `data-delete`, `name="ttl_days"`, `value="E2E std"`,
 		`data-logout`) // the session shows the header nav
+	// The two-click delete says when its window lapsed (§20 erratum 354(d)).
+	mustContain(t, body, `data-delete data-confirm-text="Really delete" data-lapse-text=`)
 	// The N109 <noscript> treatment reaches this block too (§20 erratum 229):
 	// ONE short line at the top of Manage, because the controls under it send
 	// JSON to routes that take no form submission — and it names the exception
@@ -1345,7 +1347,7 @@ func TestIndexLibrary(t *testing.T) {
 		// own processing clip: badge + progress
 		`data-clip-id="`+f.processing.ID+`" data-state="processing" data-progress-url="/api/clips/`+f.processing.ID+`/progress"`,
 		`data-badge>processing</span>`,
-		`data-expiry>expires 2023-11-21`,
+		`data-expiry>expires <time datetime="2023-11-21T`, // the row's one clock (§20 erratum 354(b))
 		// own queued unlisted clip is listed with its tag
 		// The unlisted marker is a FLAG, not a tag chip: chips are links into
 		// the library filter and this one is not clickable at all.

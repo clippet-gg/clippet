@@ -347,6 +347,39 @@ func TestIndexRowBadges(t *testing.T) {
 	assertNoInline(t, "index badges", body)
 }
 
+// TestIndexRowDatesAreOneClock (§20 erratum 354(b)): a library row carries its
+// dates the way the clip page's facts list does — the UTC sentence a reader
+// with no JavaScript sees, inside a <time datetime> the client re-renders in
+// the viewer's own locale — so the two pages show one clock. The English of
+// the expiry stays outside the element, and a clip kept forever names no
+// instant at all.
+func TestIndexRowDatesAreOneClock(t *testing.T) {
+	f := newFixture(t)
+	body := get(f.handler(session(f.owner)), "/").Body.String()
+	ready := rowOf(t, body, f.ready.ID)
+	mustContain(t, ready,
+		`<time datetime="`+rfc3339(f.ready.CreatedAt)+`" data-local>`+formatDate(f.ready.CreatedAt)+`</time>`,
+		`<span data-expiry>kept forever</span>`)
+	if f.processing.ExpiresAt == nil {
+		t.Fatal("fixture: the processing clip has no expiry")
+	}
+	exp := *f.processing.ExpiresAt
+	mustContain(t, rowOf(t, body, f.processing.ID),
+		`<span data-expiry>expires <time datetime="`+rfc3339(exp)+`" data-local>`+formatDate(exp)+`</time></span>`)
+	// A row has no countdown: that is the facts list's, under a day.
+	mustNotContain(t, body, `data-countdown`)
+	assertNoInline(t, "index dates", body)
+}
+
+// TestIndexDeletedNoticeIsHidden (§20 erratum 354(d)): the library carries the
+// "deleted" notice a clip page's delete leaves for it, hidden; only app.js,
+// reading what that page left, ever shows it.
+func TestIndexDeletedNoticeIsHidden(t *testing.T) {
+	f := newFixture(t)
+	body := get(f.handler(session(f.owner)), "/").Body.String()
+	mustContain(t, body, `<p class="notice" role="status" data-notice-deleted hidden>`)
+}
+
 // TestIndexBulkBarIsHiddenWithoutJS: the controls are server-rendered so the
 // markup is one thing, but they are inert until app.js reveals them — every
 // action they offer is still available one clip at a time on the clip's own
