@@ -1823,8 +1823,9 @@
   // below a day keep the bare floor countdownText shares.
   function leftText(ms) {
     if (!Number.isFinite(ms) || ms <= 0) return "expiring now";
-    if (ms >= dayMs) {
-      const days = Math.floor((ms + 60000) / dayMs);
+    const graced = ms + 60000;
+    if (graced >= dayMs) {
+      const days = Math.floor(graced / dayMs);
       return `${days} day${days === 1 ? "" : "s"} left`;
     }
     const mins = Math.floor(ms / 60000);

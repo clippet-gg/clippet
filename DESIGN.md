@@ -18283,6 +18283,7 @@ replace bodies inside their own packages and never edit `serve.go` (only `cmd/cl
     lifetime set to seven days is a second or so short of seven days by the time the reply is painted, so it read
     `6 days left`; the day count now floors after a minute's grace, which can overstate by under a minute on a line
     that counts days (the hour and minute phrases below a day keep the bare floor `countdownText` shares). The
+    grace also decides the day-or-hour branch, so a lifetime just set to one day reads `1 day left`, not `23 hours left`. The
     select returning to `no change` after Save is the design and is kept: it is the no-op erratum 95 (b) and 244
     pin (value "", no `selected`, what the dirty check compares against), the lifetime the clip now HAS is the
     state cell and the facts line, and a select resting on `7 days` would reset the countdown on the next Save of
