@@ -6,6 +6,10 @@ desktop app has a version of its own and is not listed here unless a tag's point
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the design record behind every item is
 `DESIGN.md` §20.
 
+## 2026.12.16.2
+
+No change to the server. The tag carries desktop app 1.1.1: its tray says when Clippet Pass refuses the token.
+
 ## 2026.12.16.1
 
 No change to the server. The tag carries desktop app 1.1.0: with a Pass, its Account screen names the linked Discord user and the sign-in role.
