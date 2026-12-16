@@ -18290,7 +18290,7 @@ replace bodies inside their own packages and never edit `serve.go` (only `cmd/cl
     an unrelated field.
     **(d) The two-click delete says how it ended.** The clip page's `Delete clip` armed as `Really delete` and, after
     the five seconds of erratum 95, went back with nothing said. A button carrying `data-lapse-text` now leaves that
-    word in its state cell when the window runs out (`timed out`), in place of the prompt, which the next arm puts
+    word in its state cell when the window runs out (`not confirmed`), in place of the prompt, which the next arm puts
     back; only the clip page's delete carries it, and every other two-click control is unchanged. A delete that
     lands leaves `deleted` in `sessionStorage` (`clippet.notice`, beside the face the library already plays), and
     the library shows its hidden `<p class="notice" data-notice-deleted>` once. No dialog, no `confirm()`. Proven
