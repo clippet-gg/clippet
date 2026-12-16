@@ -117,6 +117,9 @@
     uploads are never refused because of it.{{end}} Delete or expire some clips, or raise
     <code>STORAGE_BUDGET_BYTES</code>.</p>
   {{- end}}
+  <!-- The clip page's delete lands here (§20 erratum 354(d)); app.js unhides it
+       once, from what that page left in sessionStorage. -->
+  <p class="notice" role="status" data-notice-deleted hidden>Clip deleted.</p>
   <div class="libbar">
     <!-- A plain GET form: search works with JavaScript switched off, and the
          URL it produces is the same one the tag chips link to (§20 errata
@@ -258,8 +261,11 @@
         <a class="title" href="{{.PageURL}}" title="{{.Title}}" data-title>{{.Title}}</a>
         <div class="sub">
           <span>by {{.Owner}}</span>
-          <span>{{.Uploaded}}</span>
-          <span data-expiry>{{.Expiry}}</span>
+          {{- /* One clock with the clip page (§20 errata 133, 354(b)): the UTC sentence is what a
+               reader with no JavaScript sees; app.js re-renders each <time data-local> in the
+               viewer's own locale. */}}
+          <span><time datetime="{{.UploadedISO}}" data-local>{{.Uploaded}}</time></span>
+          <span data-expiry>{{if .ExpiryISO}}{{.ExpiryPrefix}}<time datetime="{{.ExpiryISO}}" data-local>{{.ExpiryDate}}</time>{{.ExpirySuffix}}{{else}}{{.Expiry}}{{end}}</span>
           {{- if .Resolution}}
           <span data-resolution>{{.Resolution}}</span>
           {{- end}}

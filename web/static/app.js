@@ -162,13 +162,22 @@
   // the button that failed, where the next click already is.
   const armMs = 5000;
   const armed = new WeakMap();
+  // A button carrying data-lapse-text says so when its five seconds run out
+  // (§20 erratum 354(d)): the hint stays up with that word in place of its
+  // prompt, so a late second click is not met by a silent revert. hintTexts
+  // keeps each hint's own prompt for the next arm.
+  const hintTexts = new WeakMap();
 
-  function disarm(btn) {
+  function disarm(btn, lapsed) {
     const a = armed.get(btn);
     if (!a) return;
     armed.delete(btn);
     clearTimeout(a.timer);
     btn.textContent = a.label;
+    if (lapsed && a.hint && btn.dataset.lapseText) {
+      show(a.hint, btn.dataset.lapseText);
+      return;
+    }
     hide(a.hint);
   }
 
@@ -181,8 +190,12 @@
       disarm(btn);
       return true;
     }
-    armed.set(btn, { label: btn.textContent, hint, timer: setTimeout(() => disarm(btn), armMs) });
+    armed.set(btn, { label: btn.textContent, hint, timer: setTimeout(() => disarm(btn, true), armMs) });
     btn.textContent = text || btn.dataset.confirmText || "Click again to confirm";
+    if (hint && btn.dataset.lapseText) {
+      if (!hintTexts.has(hint)) hintTexts.set(hint, hint.textContent);
+      hint.textContent = hintTexts.get(hint);
+    }
     show(hint);
     return false;
   }
@@ -526,6 +539,43 @@
       show(anywayBtn);
     }
 
+    // The drop frame follows the batch past "encoding on the server" (§20
+    // erratum 354(a)): `landed` holds the clips this batch added, `outcomes`
+    // every row the library's one poller has finished, and once each landed
+    // clip has an outcome the line says how the batch ended — unless the line
+    // has moved on since (a duplicate notice, the next batch), which it then
+    // keeps. A row the poller gave up on ("unreachable") concludes nothing.
+    let landed = [];
+    const outcomes = new Map(); // clip id → "ready" | "failed" | "gone" | "unreachable"
+    let following = null;       // { ids, text } of the batch the line is waiting on
+    function follow(text) {
+      following = landed.length && text ? { ids: landed, text } : null;
+      landed = [];
+      conclude();
+    }
+    function conclude() {
+      if (!following || !status || status.textContent !== following.text) return;
+      const { ids } = following;
+      const seen = ids.map((id) => outcomes.get(id));
+      if (seen.some((o) => !o || o === "unreachable")) return;
+      following = null;
+      const ready = seen.filter((o) => o === "ready").length;
+      if (ids.length === 1) {
+        if (ready) setText(status, "Ready");
+        else if (seen[0] === "failed") setText(status, "Processing failed");
+        return;
+      }
+      setText(status, ready === ids.length ? `${ready} clips ready` : `${ready} of ${ids.length} ready`);
+    }
+    if (list) {
+      list.addEventListener("clippet:done", (ev) => {
+        const id = ev.target && ev.target.dataset ? ev.target.dataset.clipId : "";
+        if (!id) return;
+        outcomes.set(id, ev.detail && ev.detail.outcome);
+        conclude();
+      });
+    }
+
     function label(index, file, tail) {
       setName(file.name);
       const which = total > 1 ? `${index + 1} of ${total} · ` : "";
@@ -548,9 +598,13 @@
         setText(sizeEl, "");
         loud();
         anyway = false;
-        if (dupes.length) showDupes();
+        const hadDupes = dupes.length > 0; // showDupes empties the list
+        if (hadDupes) showDupes();
         else setText(status, total > 1 ? `Uploaded ${total} clips — encoding on the server` : "Uploaded — encoding on the server");
         total = 0;
+        // A batch that ended on the duplicate notice keeps it: only the
+        // "encoding on the server" line is followed to its end.
+        follow(hadDupes || !status ? "" : status.textContent);
         return;
       }
       const fail = (msg) => {
@@ -596,8 +650,11 @@
           const row = buildRow(dto);
           list.prepend(row);
           hide($("[data-empty]"));
+          landed.push(dto.id);
+          if (dto.state === "ready" || dto.state === "failed") outcomes.set(dto.id, dto.state);
           libraryWatch(row);
         }
+        refreshStats();
         sendNext();
       };
       show(progress);
@@ -833,6 +890,7 @@
       hide(anywayBtn);
       dupes = [];
       held = [];
+      landed = [];
       anyway = false;
 
       meta = {
@@ -940,12 +998,14 @@
     const owner = document.createElement("span");
     owner.textContent = "by " + (dto.owner && dto.owner.username ? dto.owner.username : "you");
     sub.appendChild(owner);
+    // The two dates as the template renders them: a <time data-local> the
+    // viewer's own clock re-renders (§20 erratum 354(b)).
     const uploaded = document.createElement("span");
-    uploaded.textContent = fmtDate(dto.created_at);
+    uploaded.appendChild(localTime(dto.created_at, false));
     sub.appendChild(uploaded);
     const expiry = document.createElement("span");
     expiry.dataset.expiry = "";
-    expiry.textContent = expiryText(dto);
+    renderExpiry(expiry, dto.expires_at, false);
     sub.appendChild(expiry);
     if (dto.unlisted) {
       const flag = document.createElement("span");
@@ -988,6 +1048,7 @@
     // that paints them (a 201 from a route that ever carried them would be
     // rendered, not ignored).
     applyRowFacts(li, dto);
+    decorateTimes(li);
     return li;
   }
 
@@ -1209,6 +1270,9 @@
     } else {
       setText(v.status, "This clip no longer exists.");
     }
+    // The upload frame and the owner's tally listen on the list for this
+    // (§20 erratum 354(a)): one finished row, whoever is waiting on it.
+    v.row.dispatchEvent(new CustomEvent("clippet:done", { bubbles: true, detail: { outcome } }));
   }
 
   // ---- library: ONE poll for the whole page (§20 erratum 116) -------------
@@ -1313,10 +1377,71 @@
   function setupLibrary(library) {
     setupLibrarySearch(library);
     setupLinkState(document);
+    showCarriedNotice(library);
     const list = $("[data-clip-list]", library);
     if (!list) return;
     libraryWatch = watchLibrary(list);
+    list.addEventListener("clippet:done", (ev) => {
+      const o = ev.detail && ev.detail.outcome;
+      if (o === "ready" || o === "failed" || o === "gone") refreshStats();
+    });
     setupBulk(library, list);
+  }
+
+  // ---- the owner's tally follows the page (§20 erratum 354(a)) -----------
+  //
+  // The line above the list is server-rendered, so a clip uploaded or finished
+  // under an open page left it counting what the page was loaded with. It is
+  // re-read from GET /api/auth/me/stats after each landed upload and each row
+  // the poller finishes — one request at a time, a burst folded into one more
+  // — and rebuilt in the template's own words. A failed read keeps the line.
+  let statsBusy = false;
+  let statsAgain = false;
+  async function refreshStats() {
+    const el = $("[data-account-stats]");
+    if (!el) return;
+    if (statsBusy) { statsAgain = true; return; }
+    statsBusy = true;
+    let r;
+    try { r = await api("GET", "/api/auth/me/stats"); } catch { r = null; }
+    statsBusy = false;
+    if (r && r.ok && r.data) renderStats(el, r.data);
+    if (statsAgain) {
+      statsAgain = false;
+      refreshStats();
+    }
+  }
+
+  // renderStats mirrors the "data-account-stats" line of index.html.
+  function renderStats(el, s) {
+    const n = (v) => (Number.isFinite(v) ? v : 0);
+    const clips = n(s.clips), views = n(s.views_total), soon = n(s.expiring_7d);
+    el.textContent = `${clips} clip${clips === 1 ? "" : "s"} · ${n(s.ready)} ready · ${humanBytes(n(s.bytes_total))} · `;
+    const v = document.createElement("span");
+    v.dataset.statsViews = String(views);
+    v.textContent = `${views} view${views === 1 ? "" : "s"}`;
+    el.appendChild(v);
+    if (soon) el.appendChild(document.createTextNode(` · ${soon} expiring within 7 days`));
+  }
+
+  // ---- a notice the previous page left (§20 erratum 354(d)) --------------
+  //
+  // A delete leaves the clip page for the library; the library then says so,
+  // once. The words are the template's (a hidden `[data-notice-<name>]`), the
+  // name rides in sessionStorage for exactly one page, and with no storage
+  // there is simply no notice.
+  const NOTICE_KEY = "clippet.notice";
+  function carryNotice(name) {
+    try { sessionStorage.setItem(NOTICE_KEY, name); } catch { /* no storage: no notice */ }
+  }
+  function showCarriedNotice(root) {
+    let name = "";
+    try {
+      name = sessionStorage.getItem(NOTICE_KEY) || "";
+      if (name) sessionStorage.removeItem(NOTICE_KEY);
+    } catch { name = ""; }
+    if (!/^[a-z]+$/.test(name)) return;
+    show($(`[data-notice-${name}]`, root));
   }
 
   // "Mine only" submits the search form by itself (§20 erratum 223 — the owner's
@@ -1538,11 +1663,7 @@
   function setRowExpiry(row, days) {
     const el = $("[data-expiry]", row);
     if (!el) return;
-    if (!days) {
-      setText(el, "kept forever");
-      return;
-    }
-    setText(el, "expires " + fmtDate(new Date(Date.now() + days * 86400000).toISOString()));
+    renderExpiry(el, days ? new Date(Date.now() + days * 86400000).toISOString() : "", false);
   }
 
   function bulkSummary(action, data) {
@@ -1604,25 +1725,38 @@
   // built with createElement and textContent — never a markup string — so
   // escaping and the CSP are both the DOM's problem and not this file's.
   function renderLifetime(dd, dto) {
-    if (!dd) return;
-    dd.textContent = "";
-    if (!dto.expires_at) {
-      dd.textContent = "kept forever";
+    renderExpiry(dd, dto.expires_at, true);
+  }
+
+  // renderExpiry is the one builder of an expiry line, for the facts list (with
+  // the countdown) and a library row (without, as "cliprow" renders it — §20
+  // erratum 354(b)).
+  function renderExpiry(el, iso, countdown) {
+    if (!el) return;
+    el.textContent = "";
+    if (!iso) {
+      el.textContent = "kept forever";
       return;
     }
-    const d = new Date(dto.expires_at);
-    if (Number.isNaN(d.getTime())) {
-      dd.textContent = expiryText(dto);
+    if (Number.isNaN(new Date(iso).getTime())) {
+      el.textContent = expiryText({ expires_at: iso });
       return;
     }
-    dd.appendChild(document.createTextNode("expires "));
+    el.appendChild(document.createTextNode("expires "));
+    el.appendChild(localTime(iso, countdown));
+    decorateTimes(el);
+  }
+
+  // localTime is the client's spelling of the server's <time datetime
+  // data-local>: the instant in the attribute, the UTC sentence as the text
+  // until decorateTimes re-renders it in the viewer's own locale.
+  function localTime(iso, countdown) {
     const t = document.createElement("time");
-    t.setAttribute("datetime", dto.expires_at);
+    t.setAttribute("datetime", iso);
     t.dataset.local = "";
-    t.dataset.countdown = "";
-    t.textContent = fmtDate(dto.expires_at);
-    dd.appendChild(t);
-    decorateTimes(dd);
+    if (countdown) t.dataset.countdown = "";
+    t.textContent = fmtDate(iso);
+    return t;
   }
 
   function applyLifetime(owner, dto) {
@@ -1679,10 +1813,19 @@
   // leftText is the state cell's phrase: days above a day, then hours, then
   // minutes — the resolution people act on, and the same floors countdownText
   // uses so the two never disagree by a unit.
+  //
+  // The day count floors after a minute's grace (§20 erratum 354(c)): the
+  // server set `expires_at` from its own clock a request ago, so a lifetime of
+  // seven days chosen this instant is a second or so short of seven days away
+  // by the time the reply is painted, and a bare floor read "6 days left"
+  // beside the 7 just picked. The grace can overstate by
+  // under a minute, on a line that counts days; the hour and minute branches
+  // below a day keep the bare floor countdownText shares.
   function leftText(ms) {
     if (!Number.isFinite(ms) || ms <= 0) return "expiring now";
-    if (ms >= dayMs) {
-      const days = Math.floor(ms / dayMs);
+    const graced = ms + 60000;
+    if (graced >= dayMs) {
+      const days = Math.floor(graced / dayMs);
       return `${days} day${days === 1 ? "" : "s"} left`;
     }
     const mins = Math.floor(ms / 60000);
@@ -3850,6 +3993,7 @@
         try { r = await api("DELETE", apiURL); } catch { r = null; }
         if (r && (r.status === 204 || r.status === 202)) {
           carry("deleted"); // the library that comes next gasps
+          carryNotice("deleted"); // …and says so, once (§20 erratum 354(d))
           location.href = "/";
           return;
         }

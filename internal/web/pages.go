@@ -115,9 +115,13 @@ type clipRow struct {
 	ProgressURL                  string // set only while queued/processing
 	Owner                        string
 	Uploaded, Expiry             string
-	Unlisted, IsOwn              bool
-	Views                        int64
-	Tags                         []tagChip
+	// The same instants the share page's facts list carries, for
+	// `<time datetime>`: the library and the clip page show one clock, the
+	// viewer's own (§20 erratum 354(b)).
+	clipDates
+	Unlisted, IsOwn bool
+	Views           int64
+	Tags            []tagChip
 	// Duration and Resolution are the two facts that tell a four-second clip
 	// from a four-minute one in a list of thumbnails (ROADMAP #30). Both are
 	// measurements the row already carries and the share page already shows,
@@ -432,14 +436,15 @@ func (s *server) clipRows(ctx context.Context, clips []db.Clip, viewer db.User) 
 		}
 		row := clipRow{
 			ID: c.ID, Title: c.Title, State: c.State, StateLabel: stateLabel(c.State),
-			PageURL:  samePath(s.d.URLs.Page(c.ID)),
-			Owner:    owner,
-			Uploaded: formatDate(c.CreatedAt),
-			Expiry:   expiryText(c.ExpiresAt, s.d.Now()),
-			Unlisted: c.Unlisted,
-			IsOwn:    c.OwnerID == viewer.ID,
-			Views:    c.Views,
-			Tags:     tagChips(tags[c.ID]),
+			PageURL:   samePath(s.d.URLs.Page(c.ID)),
+			Owner:     owner,
+			Uploaded:  formatDate(c.CreatedAt),
+			Expiry:    expiryText(c.ExpiresAt, s.d.Now()),
+			clipDates: datesOf(c, s.d.Now()),
+			Unlisted:  c.Unlisted,
+			IsOwn:     c.OwnerID == viewer.ID,
+			Views:     c.Views,
+			Tags:      tagChips(tags[c.ID]),
 		}
 		switch c.State {
 		case db.ClipReady:
@@ -1570,17 +1575,8 @@ type clipPage struct {
 	// The two dates, in the two forms a page needs (ROADMAP #8, §20 erratum
 	// 133). Uploaded and Expiry are the absolute UTC sentences the server has
 	// always rendered and remain what a reader with no JavaScript sees;
-	// UploadedISO and ExpiryISO are the same instants as RFC3339, which is
-	// what `<time datetime>` carries and what the client re-renders into the
-	// viewer's own locale and a countdown. ExpiryPrefix/ExpiryDate/
-	// ExpirySuffix are Expiry split at the timestamp, so the machine-readable
-	// element wraps the DATE and the English stays outside it. ExpiryISO is
-	// empty for a clip kept forever — there is no instant to name.
-	UploadedISO       string
-	ExpiryISO         string
-	ExpiryPrefix      string
-	ExpiryDate        string
-	ExpirySuffix      string
+	// clipDates carries the same instants for `<time datetime>` (datesOf).
+	clipDates
 	Uploaded, Expiry  string
 	Expires           bool   // false = kept forever: no timer to reset
 	VideoFacts        string // "1280×720 · 0:06"; empty → entry omitted
@@ -1686,7 +1682,7 @@ func (s *server) clipModel(v ClipView) clipPage {
 		m.StoredSize = humanBytes(storedBytes(c))
 		m.Collections = clipCollections(v.Collections, v.InCollections, c.ID, u)
 	}
-	m.fillDates(c, s.d.Now())
+	m.clipDates = datesOf(c, s.d.Now())
 	m.CardNote = cardNote(c)
 	if c.FailureReason != nil {
 		m.FailureReason = *c.FailureReason
@@ -1905,28 +1901,45 @@ func (m *clipPage) fillPoster(c db.Clip, v ClipView) {
 		" of the original."
 }
 
-// fillDates renders the two timestamps on the facts list in both forms the
-// page needs (ROADMAP #8, §20 erratum 133): the absolute UTC sentence the
-// server has always written, which is what a reader with no JavaScript sees,
-// and the RFC3339 instant that `<time datetime>` carries so the client can
-// re-render it in the viewer's own locale with a countdown under it.
+// clipDates is a clip's two timestamps in the form `<time datetime>` needs.
+// UploadedISO and ExpiryISO are the instants as RFC3339, which the client
+// re-renders into the viewer's own locale; ExpiryPrefix/ExpiryDate/
+// ExpirySuffix are the expiry sentence split at the timestamp, so the
+// machine-readable element wraps the DATE and the English stays outside it.
+// ExpiryISO is empty for a clip kept forever — there is no instant to name.
+// The share page's facts list and the library's rows both carry it (§20
+// errata 133 and 354(b)).
+type clipDates struct {
+	UploadedISO  string
+	ExpiryISO    string
+	ExpiryPrefix string
+	ExpiryDate   string
+	ExpirySuffix string
+}
+
+// datesOf renders the two timestamps in both forms a page needs (ROADMAP #8,
+// §20 erratum 133): the absolute UTC sentence the server has always written,
+// which is what a reader with no JavaScript sees, and the RFC3339 instant
+// that `<time datetime>` carries so the client can re-render it in the
+// viewer's own locale.
 //
 // The expiry sentence is split at the timestamp rather than wrapped whole,
 // so the machine-readable element holds a DATE and the English stays outside
 // it. A clip kept forever has no instant to name and gets no <time> at all —
 // which is also what stops the client from putting a countdown on it.
-func (m *clipPage) fillDates(c db.Clip, now time.Time) {
-	m.UploadedISO = rfc3339(c.CreatedAt)
+func datesOf(c db.Clip, now time.Time) clipDates {
+	d := clipDates{UploadedISO: rfc3339(c.CreatedAt)}
 	if c.ExpiresAt == nil {
-		return
+		return d
 	}
-	m.ExpiryISO = rfc3339(*c.ExpiresAt)
-	m.ExpiryDate = formatDate(*c.ExpiresAt)
+	d.ExpiryISO = rfc3339(*c.ExpiresAt)
+	d.ExpiryDate = formatDate(*c.ExpiresAt)
 	if *c.ExpiresAt <= now.Unix() {
-		m.ExpiryPrefix, m.ExpirySuffix = "expired ", " (pending deletion)"
-		return
+		d.ExpiryPrefix, d.ExpirySuffix = "expired ", " (pending deletion)"
+		return d
 	}
-	m.ExpiryPrefix = "expires "
+	d.ExpiryPrefix = "expires "
+	return d
 }
 
 // rfc3339 renders unix seconds the way httpapi's DTOs do, which is what a
