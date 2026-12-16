@@ -6,6 +6,10 @@ desktop app has a version of its own and is not listed here unless a tag's point
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the design record behind every item is
 `DESIGN.md` §20.
 
+## 2026.12.16
+
+The library's count and the upload card follow an upload without a reload; library times are the viewer's local time, as on a clip's page; a lifetime just set to N days reads N days left; a delete confirm that lapses says so, and a delete ends on a notice.
+
 ## 2026.12.14
 
 Go 1.27.5 and golang.org/x/net 0.64.0, which fix December's net/http advisories (GO-2026-7049, GO-2026-7051, GO-2026-7052); the setup wizard's command is `docker compose up -d`, since the image is pulled.
